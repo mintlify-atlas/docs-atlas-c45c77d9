@@ -1,0 +1,118 @@
+---
+title: "Instance — abstract base class for map objects"
+description: "Instance is the abstract base class for all Celaria map objects. It defines the position property and the instanceId contract that all subclasses implement."
+---
+
+`Instance` is the root class in the map-object hierarchy. Every object that can appear inside a Celaria map — blocks, spheres, barriers, and more — extends `Instance`. It is responsible for defining the one property all objects share: their position in the world. You should never instantiate `Instance` directly; use one of its concrete subclasses instead.
+
+<Warning>
+  `Instance` is abstract. Calling `new Instance()` produces an object whose `instanceId` getter throws `Error("Instance#instanceId is abstract and must be implemented by subclasses.")` when accessed. Always instantiate a concrete subclass such as `Block`, `Sphere`, or `Barrier`.
+</Warning>
+
+## Constructor
+
+```javascript
+new Instance()
+```
+
+The base constructor initializes `position` to `[0, 0, 0]`. Subclass constructors call this via `super()` before setting their own properties.
+
+## Properties
+
+<ResponseField name="position" type="[number, number, number]" required>
+  The world-space position of the object as an `[x, y, z]` tuple. Defaults to `[0, 0, 0]`.
+
+  Celaria uses **Z as the gravity axis**, so Z represents the vertical dimension. X and Y span the horizontal plane.
+</ResponseField>
+
+## Getters
+
+<ResponseField name="instanceId" type="number">
+  Returns the numeric identifier that distinguishes this object type during binary serialization. Each concrete subclass returns a fixed value.
+
+  | `instanceId` | Class | Description |
+  |---|---|---|
+  | `0` | `Block` | Rectangular geometry block |
+  | `1` | `Sphere` | Collectible red sphere |
+  | `2` | `PlayerSpawnPoint` | Player starting position |
+  | `3` | `Barrier` (wall) | Physics barrier oriented as a wall |
+  | `4` | `Barrier` (floor) | Physics barrier oriented as a floor |
+  | `128` | `TutorialHologram` | Tutorial hologram display object |
+
+  <Warning>
+    On `Instance` itself this getter throws `Error("Instance#instanceId is abstract and must be implemented by subclasses.")`. Subclasses override it to return their specific value.
+  </Warning>
+</ResponseField>
+
+## Identifying instances at runtime
+
+Because all map objects share the `Instance` base class, you can use `instanceId` to branch on object type without importing every subclass:
+
+```javascript
+import { CelariaMap } from "celaria-formats"
+import fs from "node:fs"
+
+const buffer = fs.readFileSync("./myMap.cmap")
+const map = CelariaMap.parse(buffer)
+
+for (const instance of map.instances) {
+  switch (instance.instanceId) {
+    case 0:
+      console.log("Block at", instance.position)
+      break
+    case 1:
+      console.log("Sphere at", instance.position)
+      break
+    case 2:
+      console.log("Player spawn at", instance.position)
+      break
+    case 3:
+      console.log("Barrier (wall) at", instance.position)
+      break
+    case 4:
+      console.log("Barrier (floor) at", instance.position)
+      break
+    case 128:
+      console.log("Tutorial hologram at", instance.position)
+      break
+  }
+}
+```
+
+Alternatively, use `instanceof` checks against the concrete classes:
+
+```javascript
+import { Block, Sphere, PlayerSpawnPoint, Barrier, TutorialHologram } from "celaria-formats"
+
+for (const instance of map.instances) {
+  if (instance instanceof Block) {
+    console.log("Block type:", instance.type)
+  } else if (instance instanceof Barrier) {
+    // instanceId is 3 (wall) or 4 (floor) depending on scale
+    console.log("Barrier instanceId:", instance.instanceId)
+  }
+}
+```
+
+## Related
+
+<Columns cols={2}>
+  <Card title="Block" href="/api/block">
+    Rectangular prism geometry with multiple surface types.
+  </Card>
+  <Card title="Sphere" href="/api/sphere">
+    Collectible red sphere placed in the level.
+  </Card>
+  <Card title="PlayerSpawnPoint" href="/api/player-spawn-point">
+    Marks where the player appears at the start of a run.
+  </Card>
+  <Card title="Barrier" href="/api/barrier">
+    Invisible physics barrier that slows players.
+  </Card>
+  <Card title="TutorialHologram" href="/api/tutorial-hologram">
+    Hologram display object used in tutorial levels.
+  </Card>
+  <Card title="Map objects guide" href="/guides/map-objects">
+    Overview of all map object types and how to use them.
+  </Card>
+</Columns>

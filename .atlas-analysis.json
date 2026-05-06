@@ -1,0 +1,88 @@
+{
+  "projectType": "sdk-library",
+  "projectName": "celaria-formats",
+  "projectDescription": "A JavaScript library for parsing and writing binary file formats used by the first-person parkour game Celaria.",
+  "theme": "luma",
+  "primaryColor": "#4F7CFF",
+  "lightColor": null,
+  "darkColor": null,
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": ["introduction", "quickstart"]
+          },
+          {
+            "group": "Guides",
+            "pages": [
+              "guides/reading-maps",
+              "guides/writing-maps",
+              "guides/map-objects",
+              "guides/uv-maps"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Map Classes",
+            "pages": [
+              "api/celaria-map",
+              "api/editable-celaria-map",
+              "api/base-celaria-map",
+              "api/celaria-uv-map"
+            ]
+          },
+          {
+            "group": "Map Objects",
+            "pages": [
+              "api/instance",
+              "api/block",
+              "api/sphere",
+              "api/player-spawn-point",
+              "api/barrier",
+              "api/tutorial-hologram"
+            ]
+          },
+          {
+            "group": "Utilities",
+            "pages": [
+              "api/ordered-set",
+              "api/types"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Parse .cmap (finalized Celaria map) binary files into structured JavaScript objects",
+    "Parse .ecmap (editable Celaria map) binary files for use with the in-game editor",
+    "Serialize map objects back to binary buffers with configurable format versions",
+    "Parse UV mapping data from .cuvdata files",
+    "Full object model for all map instance types: blocks, spheres, barriers, player spawns, and holograms",
+    "Checkpoint ordering support with medal times for time trial game modes"
+  ],
+  "publicApiSurface": [
+    "CelariaMap.parse(buffer: Buffer): CelariaMap",
+    "CelariaMap.serialize(version?: number): Buffer",
+    "EditableCelariaMap.parse(buffer: Buffer): EditableCelariaMap",
+    "EditableCelariaMap.serialize(version: number): Buffer",
+    "CelariaUvMap.parse(buffer: Buffer): UvData[]",
+    "BaseCelariaMap.instances: (Block | Sphere | PlayerSpawnPoint | Barrier | TutorialHologram)[]",
+    "BaseCelariaMap.checkpointOrder: OrderedSet<Block>",
+    "Block.types: { plain, goal, jump, speed, ice, checkpoint }",
+    "CelariaMap.gameModes: { freeRoam, timeTrial }",
+    "Block.medalTimes: MedalTimes",
+    "Barrier.instanceId: 3 | 4",
+    "OrderedSet<T>.add(element: T): void",
+    "OrderedSet<T>.delete(element: T): boolean",
+    "OrderedSet<T>.toArray(): T[]",
+    "OrderedSet<T>.indexOf(element: any): number"
+  ]
+}

@@ -1,81 +1,126 @@
 ---
-title: "Quickstart"
-description: "Start building awesome documentation in minutes"
-icon: 'rocket'
+title: "Get started with celaria-formats"
+description: "Install celaria-formats and parse your first Celaria map file in a few steps, then inspect instances and serialize your changes back to disk."
 ---
 
-## Get started in three steps
+By the end of this guide you'll have `celaria-formats` installed, a `.cmap` file parsed into a JavaScript object, and a modified map serialized back to a binary buffer. All examples use ES module syntax.
 
-Get your documentation site running locally and make your first customization.
+<Steps>
+  <Step title="Install the package">
+    Add `celaria-formats` to your project using your preferred package manager.
 
-### Step 1: Set up your local environment
+    <CodeGroup>
+    ```bash npm
+    npm install celaria-formats
+    ```
+    ```bash yarn
+    yarn add celaria-formats
+    ```
+    ```bash pnpm
+    pnpm add celaria-formats
+    ```
+    </CodeGroup>
 
-<AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
-    
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
-  </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
-    
-    <Tip>Your preview updates automatically as you edit files.</Tip>
-  </Accordion>
-</AccordionGroup>
+    <Tip>
+      `celaria-formats` is an ES module package. Make sure your project is using ES modules — either set `"type": "module"` in your `package.json` or use `.mjs` file extensions.
+    </Tip>
+  </Step>
 
-### Step 2: Deploy your changes
+  <Step title="Parse a .cmap file">
+    Read a `.cmap` file from disk and pass the buffer to `CelariaMap.parse()`.
 
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
-    
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
-</Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
+    ```javascript parse-map.mjs
+    import fs from "node:fs"
+    import { CelariaMap } from "celaria-formats"
 
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
+    const buffer = fs.readFileSync("./map.cmap")
+    const map = CelariaMap.parse(buffer)
 
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
-  </Accordion>
-</AccordionGroup>
+    console.log(map.name)      // The map's name, e.g. "My Level"
+    console.log(map.version)   // The file format version number
+    console.log(map.instances) // Array of all objects in the map
+    ```
 
-### Step 3: Go live
+    `CelariaMap.parse()` returns a `CelariaMap` instance with all map objects deserialized into typed JavaScript classes. The `instances` array holds every object placed in the map — blocks, spheres, barriers, and more.
 
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
+    <Warning>
+      Maps saved in format version 0 or 1 encode positions as scaled integers (divided by 10). Version 2 and later use 64-bit doubles. `parse()` handles both automatically, but if you re-serialize a version 0/1 map with `serialize()` (which defaults to version 2), coordinate precision will increase and the output will not be byte-for-byte identical to the original.
+    </Warning>
+  </Step>
+
+  <Step title="Inspect instances">
+    Filter `map.instances` by class or `instanceId` to work with specific object types.
+
+    ```javascript inspect-instances.mjs
+    import fs from "node:fs"
+    import { CelariaMap, Block, Sphere, PlayerSpawnPoint } from "celaria-formats"
+
+    const map = CelariaMap.parse(fs.readFileSync("./map.cmap"))
+
+    // Find all blocks
+    const blocks = map.instances.filter(i => i instanceof Block)
+    console.log(`${blocks.length} blocks in map`)
+
+    // Find all checkpoints in order
+    const checkpoints = map.checkpointOrder.toArray()
+    console.log(`${checkpoints.length} checkpoints (including goal)`)
+
+    // Find the player spawn
+    const spawn = map.instances.find(i => i instanceof PlayerSpawnPoint)
+    console.log("Spawn position:", spawn.position) // [x, y, z]
+
+    // Count collectible spheres
+    const spheres = map.instances.filter(i => i instanceof Sphere)
+    console.log(`${spheres.length} collectible spheres`)
+    ```
+
+    <Tip>
+      The last entry in `map.checkpointOrder` is always the goal block. Checkpoints appear in the order the player must reach them.
+    </Tip>
+  </Step>
+
+  <Step title="Modify and serialize">
+    Change properties on instances and call `map.serialize()` to produce a binary buffer you can write back to disk.
+
+    ```javascript modify-map.mjs
+    import fs from "node:fs"
+    import { CelariaMap, Block } from "celaria-formats"
+
+    const map = CelariaMap.parse(fs.readFileSync("./map.cmap"))
+
+    // Turn every plain block into a speed block
+    map.instances
+      .filter(i => i instanceof Block && i.type === Block.types.plain)
+      .forEach(block => {
+        block.type = Block.types.speed
+      })
+
+    // Serialize to a buffer (defaults to format version 2)
+    const output = map.serialize()
+    fs.writeFileSync("./map-modified.cmap", output)
+    ```
+
+    `serialize()` on `CelariaMap` defaults to version 2. You can pass a version number explicitly — for example `map.serialize(2)` — if you need to target a specific format.
+
+    <Warning>
+      Barriers (walls and floors) are not supported in format versions 0 and 1. If your map contains `Barrier` instances and you serialize to version 0 or 1, `serialize()` will throw an error.
+    </Warning>
+  </Step>
+</Steps>
 
 ## Next steps
 
-Now that you have your docs running, explore these key features:
-
 <CardGroup cols={2}>
-
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
-</Card>
-
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
-
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
-
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
-
+  <Card title="Reading maps" icon="file-import" href="/guides/reading-maps">
+    A deeper look at parsing both `.cmap` and `.ecmap` formats.
+  </Card>
+  <Card title="Writing maps" icon="file-export" href="/guides/writing-maps">
+    Build or transform maps and write them back to binary.
+  </Card>
+  <Card title="Map objects" icon="cube" href="/guides/map-objects">
+    Learn about every object type and how to work with them.
+  </Card>
+  <Card title="CelariaMap API" icon="code" href="/api/celaria-map">
+    Full reference for the `CelariaMap` class.
+  </Card>
 </CardGroup>
-
-<Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
-</Note>

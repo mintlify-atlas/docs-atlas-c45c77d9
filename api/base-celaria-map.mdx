@@ -1,0 +1,125 @@
+---
+title: "BaseCelariaMap — shared map base class"
+description: "BaseCelariaMap defines the properties shared by CelariaMap and EditableCelariaMap: instances, checkpoints, name, lighting, and camera."
+---
+
+`BaseCelariaMap` is the abstract base class shared by [`CelariaMap`](/api/celaria-map) and [`EditableCelariaMap`](/api/editable-celaria-map). It defines all properties that appear in both map formats — the instance list, checkpoint ordering, map name, sun rotation, and preview camera. You do not instantiate this class directly; use one of its concrete subclasses instead.
+
+<Note>
+  Do not instantiate `BaseCelariaMap` directly. Use `CelariaMap.parse()`, `EditableCelariaMap.parse()`, or construct a subclass instance to build a map programmatically.
+</Note>
+
+## Static properties
+
+### `fileSignature`
+
+```javascript
+BaseCelariaMap.fileSignature // ""
+```
+
+An empty string in the base class. Each subclass overrides this with the magic bytes specific to its file format: `"celaria_map"` for `CelariaMap` and `"celaria_edi"` for `EditableCelariaMap`.
+
+## Instance properties
+
+### `instances`
+
+```javascript
+map.instances // (Block | Sphere | PlayerSpawnPoint | Barrier | TutorialHologram)[]
+```
+
+An array of all map objects. Each element is an instance of one of the five map object classes. The array is populated in the order objects appear in the binary file.
+
+Use `instanceId` or `instanceof` to distinguish object types when iterating:
+
+```javascript
+import { Block } from "celaria-formats"
+
+const blocks = map.instances.filter(i => i instanceof Block)
+// or
+const blocks = map.instances.filter(i => i.instanceId === 0)
+```
+
+See the [map objects guide](/guides/map-objects) for the full list of instance types and their `instanceId` values.
+
+### `checkpointOrder`
+
+```javascript
+map.checkpointOrder // OrderedSet<Block>
+```
+
+An [`OrderedSet`](/api/ordered-set) containing the checkpoint and goal blocks in the order they must be visited. The last entry in the set is treated as the goal block during serialization. This set is populated automatically during parsing.
+
+When building a map programmatically, add checkpoint blocks to this set in the sequence you want the player to follow, with the final destination (goal) added last.
+
+### `name`
+
+```javascript
+map.name         // string getter
+map.name = "…"   // string setter
+```
+
+The display name of the map. Stored as ASCII in the binary format.
+
+<Warning>
+  **Throws `Error("New name is longer than 255 bytes.")`** if the assigned string encodes to more than 255 ASCII bytes. Keep names short.
+</Warning>
+
+```javascript
+map.name = "My Custom Map"  // OK
+map.name = "A".repeat(300)  // throws Error
+```
+
+### `sunRotationHorizontal`
+
+```javascript
+map.sunRotationHorizontal // number, default: 45
+```
+
+The horizontal rotation of the sun in degrees. Stored as a 32-bit float in the binary format. Controls the azimuth of in-game directional lighting.
+
+### `sunRotationVertical`
+
+```javascript
+map.sunRotationVertical // number, default: 55
+```
+
+The vertical rotation of the sun in degrees. Stored as a 32-bit float. Controls the elevation angle of in-game directional lighting.
+
+### `previewCamera`
+
+```javascript
+map.previewCamera // { from: Vector3, to: Vector3 }
+// default: { from: [0, 0, 0], to: [0, 0, 0] }
+```
+
+The position and target of the camera shown in the map preview. Both `from` and `to` are [`Vector3`](/api/types) values (`[number, number, number]`), stored as double-precision floats.
+
+```javascript
+map.previewCamera.from = [10, 5, -20]
+map.previewCamera.to   = [0, 0, 0]
+```
+
+### `version`
+
+```javascript
+map.version // number
+```
+
+The format version read from the binary file during parsing. This value is set automatically by `parse()` and reflects the version byte stored in the file header. It is not set on a freshly constructed instance.
+
+## Related
+
+<Columns cols={2}>
+  <Card title="CelariaMap" icon="map" href="/api/celaria-map">
+    Finalized map format extending this base class.
+  </Card>
+  <Card title="EditableCelariaMap" icon="pen-to-square" href="/api/editable-celaria-map">
+    Editable map format extending this base class.
+  </Card>
+  <Card title="OrderedSet" icon="list-ol" href="/api/ordered-set">
+    The ordered set type used for checkpoint sequencing.
+  </Card>
+  <Card title="Types" icon="brackets-curly" href="/api/types">
+    Type definitions including `Vector3`.
+  </Card>
+</Columns>

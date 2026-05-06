@@ -1,0 +1,91 @@
+---
+title: "TutorialHologram — tutorial display object"
+description: "TutorialHologram is a display object for Celaria tutorial levels. It requires a numeric type identifier and supports position, scale, and rotation properties."
+---
+
+`TutorialHologram` is a display object used in tutorial levels to render instructional holograms in the game world. It carries a `type` identifier that determines which hologram is shown, along with the standard transform properties — `position`, `scale`, and `rotation`. `TutorialHologram` extends [`Instance`](/api/instance) and has an `instanceId` of `128`.
+
+## Constructor
+
+```javascript
+new TutorialHologram(type)
+```
+
+<ParamField body="type" type="number" required>
+  The hologram type identifier. This value determines which instructional hologram is displayed in-game. There is no default — `type` must always be provided.
+</ParamField>
+
+## Properties
+
+<ResponseField name="position" type="[number, number, number]">
+  World-space position of the hologram, inherited from [`Instance`](/api/instance). Defaults to `[0, 0, 0]`. Z is the gravity axis.
+</ResponseField>
+
+<ResponseField name="scale" type="[number, number, number]">
+  The display scale of the hologram along each axis. Defaults to `[0, 0, 0]`.
+</ResponseField>
+
+<ResponseField name="rotation" type="number">
+  Rotation of the hologram around the Z axis, in radians. Defaults to `0`.
+</ResponseField>
+
+<ResponseField name="type" type="number">
+  The hologram type identifier passed to the constructor. This value selects which instructional content is rendered by the game engine.
+</ResponseField>
+
+## Getters
+
+<ResponseField name="instanceId" type="128">
+  Always returns `128`. Used during binary serialization to identify this object as a `TutorialHologram`.
+</ResponseField>
+
+## Example
+
+### Placing a tutorial hologram in a map
+
+```javascript
+import { TutorialHologram, EditableCelariaMap } from "celaria-formats"
+
+const map = new EditableCelariaMap()
+map.name = "Tutorial Level"
+
+const hologram = new TutorialHologram(1)
+hologram.position = [0, 5, 2]
+hologram.scale = [1, 1, 1]
+hologram.rotation = 0
+
+map.instances.push(hologram)
+```
+
+### Reading holograms from a parsed map
+
+```javascript
+import { CelariaMap, TutorialHologram } from "celaria-formats"
+import fs from "node:fs"
+
+const buffer = fs.readFileSync("./myMap.cmap")
+const map = CelariaMap.parse(buffer)
+
+const holograms = map.instances.filter(instance => instance instanceof TutorialHologram)
+
+for (const holo of holograms) {
+  console.log(`Hologram type ${holo.type} at`, holo.position)
+}
+```
+
+## Related
+
+<Columns cols={2}>
+  <Card title="Instance" href="/api/instance">
+    Abstract base class that TutorialHologram extends.
+  </Card>
+  <Card title="Map objects guide" href="/guides/map-objects">
+    Overview of all map object types and how to use them.
+  </Card>
+  <Card title="Block" href="/api/block">
+    Rectangular geometry block used to build level structure.
+  </Card>
+  <Card title="Types reference" href="/api/types">
+    Vector3 and other type definitions.
+  </Card>
+</Columns>

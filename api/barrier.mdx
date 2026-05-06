@@ -1,0 +1,139 @@
+---
+title: "Barrier — physics barrier for Celaria maps"
+description: "Barrier is an invisible physics surface in Celaria maps. It acts as a wall or floor based on its scale shape, and requires map format version 2 or higher."
+---
+
+`Barrier` is an invisible physics surface that slows down players who move through it. It extends [`Instance`](/api/instance) and can act as either a vertical wall or a horizontal floor depending on how its `scale` is configured. The `instanceId` is not fixed — it returns `3` for walls and `4` for floors — making `scale` a required constraint rather than an aesthetic choice.
+
+<Note>
+  Barriers require `CelariaMap` format version 2 or higher for serialization. Maps saved in an earlier format version cannot include barriers.
+</Note>
+
+## Constructor
+
+```javascript
+new Barrier()
+```
+
+The constructor takes no arguments. It initializes `position` to `[0, 0, 0]`, `rotation` to `0`, and `scale` to `[1, 0, 1]` (a wall by default).
+
+## Properties
+
+<ResponseField name="position" type="[number, number, number]">
+  World-space position of the barrier, inherited from [`Instance`](/api/instance). Defaults to `[0, 0, 0]`. Z is the gravity axis.
+</ResponseField>
+
+<ResponseField name="scale" type="[number, number, 0] | [number, 0, number]">
+  The dimensions of the barrier surface. One axis component must be `0` to identify whether the barrier is a wall or a floor. Defaults to `[1, 0, 1]` (a wall).
+
+  `scale` must conform to one of these two shapes:
+
+  | Shape | Type | Condition | Role |
+  |---|---|---|---|
+  | `[x, y, 0]` | `XYRestrainedVector3` | `scale[2] === 0` | Floor — spans the XY plane |
+  | `[x, 0, z]` | `XZRestrainedVector3` | `scale[1] === 0` | Wall — spans the XZ plane |
+
+  Setting both `scale[1]` and `scale[2]` to non-zero values, or setting `scale[0]` to `0`, produces an indeterminate state that throws an error when `instanceId` is accessed.
+</ResponseField>
+
+<ResponseField name="rotation" type="number">
+  Rotation of the barrier surface around the Z axis, in radians. Defaults to `0`.
+</ResponseField>
+
+## Getters
+
+<ResponseField name="instanceId" type="3 | 4">
+  Returns `3` if the barrier is acting as a wall (`scale[0]` and `scale[2]` are both non-zero, with `scale[1]` equal to `0`).
+
+  Returns `4` if the barrier is acting as a floor (`scale[0]` and `scale[1]` are both non-zero, with `scale[2]` equal to `0`).
+
+  <Warning>
+    If `scale` does not match either pattern, accessing `instanceId` throws `Error("I can't decide if I am a wall or a floor.")`. Always ensure exactly one of `scale[1]` or `scale[2]` is `0` and `scale[0]` is non-zero before the barrier is serialized or its `instanceId` is read.
+  </Warning>
+</ResponseField>
+
+## Wall vs floor
+
+The role of a `Barrier` is determined entirely by its `scale`:
+
+- **Wall** (`instanceId: 3`): Set `scale[1]` to `0`. The barrier spans the XZ plane — it stands vertically like a wall.
+- **Floor** (`instanceId: 4`): Set `scale[2]` to `0`. The barrier spans the XY plane — it lies flat like a floor.
+
+```
+Wall:  scale = [width, 0, height]   →  instanceId 3
+Floor: scale = [width, depth, 0]    →  instanceId 4
+```
+
+## Examples
+
+### Creating a wall barrier
+
+```javascript
+import { Barrier, EditableCelariaMap } from "celaria-formats"
+
+const map = new EditableCelariaMap()
+
+const wall = new Barrier()
+// scale[1] = 0 → wall (instanceId 3)
+wall.scale = [5, 0, 3]
+wall.position = [0, 10, 0]
+wall.rotation = Math.PI / 4   // 45-degree angle
+
+map.instances.push(wall)
+
+console.log(wall.instanceId) // 3
+```
+
+### Creating a floor barrier
+
+```javascript
+import { Barrier, EditableCelariaMap } from "celaria-formats"
+
+const map = new EditableCelariaMap()
+
+const floor = new Barrier()
+// scale[2] = 0 → floor (instanceId 4)
+floor.scale = [8, 8, 0]
+floor.position = [0, 0, -1]
+
+map.instances.push(floor)
+
+console.log(floor.instanceId) // 4
+```
+
+### Guarding against invalid scale
+
+```javascript
+import { Barrier } from "celaria-formats"
+
+function safeInstanceId(barrier) {
+  try {
+    return barrier.instanceId
+  } catch (err) {
+    console.error("Invalid barrier scale:", barrier.scale)
+    return null
+  }
+}
+
+const bad = new Barrier()
+bad.scale = [2, 2, 2]  // Neither wall nor floor
+
+safeInstanceId(bad)  // Logs error, returns null
+```
+
+## Related
+
+<Columns cols={2}>
+  <Card title="Instance" href="/api/instance">
+    Abstract base class that Barrier extends.
+  </Card>
+  <Card title="Map objects guide" href="/guides/map-objects">
+    Overview of all map object types and how to use them.
+  </Card>
+  <Card title="CelariaMap" href="/api/celaria-map">
+    Serialization class that requires version 2 for barriers.
+  </Card>
+  <Card title="Types reference" href="/api/types">
+    FlatVector3 and other type definitions.
+  </Card>
+</Columns>
